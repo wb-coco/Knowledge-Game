@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>小学知识闯关乐园</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html, body { overflow-x: hidden; }
+body { background: #f0f4e9; color: #333; min-height: 100vh; font-size: 18px; }
+.page { display: none; padding: 20px; max-width: 1000px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* 顶部栏 */
+.top-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #e8eddf; border-radius: 12px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+.user-info { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.timer { font-size: 16px; color: #555; }
+.btn { padding: 8px 16px; border: none; border-radius: 8px; background: #81c784; color: #fff; cursor: pointer; font-size: 16px; transition: background 0.2s; }
+.btn:hover { background: #66bb6a; }
+.btn-warning { background: #ffb74d; }
+.btn-warning:hover { background: #ffa726; }
+.btn-danger { background: #e57373; }
+.btn-danger:hover { background: #ef5350; }
+
+/* 首页卡片 */
+.card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.card h2 { color: #558b2f; margin-bottom: 16px; font-size: 24px; }
+.subject-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.subject-card { text-align: center; padding: 30px 10px; border-radius: 12px; cursor: pointer; transition: transform 0.2s; color: #fff; font-size: 20px; font-weight: bold; }
+.subject-card:hover { transform: translateY(-4px); }
+.sub-chinese { background: #81c784; }
+.sub-math { background: #64b5f6; }
+.sub-english { background: #ba68c8; }
+
+/* 选择年级难度 */
+.grade-grid, .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.grade-item, .diff-item { padding: 16px; text-align: center; background: #f5f5f5; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+.grade-item:hover, .diff-item:hover { background: #e8f5e9; }
+.grade-item.selected, .diff-item.selected { background: #81c784; color: #fff; }
+
+/* 关卡地图 */
+.level-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+.level-item { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #e0e0e0; cursor: pointer; font-weight: bold; }
+.level-item.unlocked { background: #a5d6a7; color: #2e7d32; }
+.level-item.current { background: #66bb6a; color: #fff; animation: pulse 1.5s infinite; }
+.level-item.done { background: #81c784; color: #fff; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+/* 答题区 */
+.question-card { background: #fff; border-radius: 16px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); min-height: 400px; position: relative; }
+.question-title { font-size: 22px; margin-bottom: 24px; line-height: 1.6; text-align: center; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.option { padding: 18px; background: #fafafa; border: 2px solid #e0e0e0; border-radius: 10px; cursor: pointer; transition: all 0.2s; text-align: center; font-size: 20px; }
+.option:hover { border-color: #a5d6a7; background: #f1f8e9; }
+.option.selected { border-color: #42a5f5; background: #e3f2fd; }
+
+/* 连线题 */
+.match-container { display: flex; position: relative; min-height: 120px; }
+.match-col { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 10px; }
+.match-item { padding: 14px; background: #fafafa; border: 2px solid #e0e0e0; border-radius: 10px; text-align: center; cursor: pointer; transition: all 0.2s; user-select: none; }
+.match-item:hover { border-color: #90caf9; }
+.match-item.selected { border-color: #42a5f5; background: #e3f2fd; }
+.match-item.matched { border-color: #90caf9; background: #e3f2fd; opacity: 0.8; }
+.match-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 拖拽题 */
+.drag-question { text-align: center; margin-bottom: 30px; font-size: 22px; line-height: 2; }
+.drag-blank { display: inline-block; min-width: 80px; height: 36px; border: 2px dashed #bdbdbd; border-radius: 6px; vertical-align: middle; margin: 0 6px; background: #fafafa; }
+.drag-blank.filled { border-style: solid; border-color: #81c784; background: #e8f5e9; }
+.drag-options { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 30px; }
+.drag-item { padding: 12px 24px; background: #bbdefb; border-radius: 8px; cursor: grab; user-select: none; font-size: 20px; }
+.drag-item:active { cursor: grabbing; }
+.drag-item.used { opacity: 0.3; pointer-events: none; }
+
+/* 统计页 */
+.stats-header { text-align: center; margin-bottom: 24px; padding: 20px; border-radius: 12px; }
+.stats-header h2 { font-size: 28px; margin-bottom: 10px; }
+.stats-icon { font-size: 60px; margin-bottom: 10px; }
+.stats-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-bottom: 20px; }
+.stats-item { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 14px; cursor: pointer; color: #fff; }
+.stats-item.correct { background: #81c784; }
+.stats-item.wrong { background: #e57373; }
+.stats-detail { display: none; background: #fafafa; padding: 20px; border-radius: 10px; margin-top: 10px; line-height: 1.8; }
+.stats-detail.show { display: block; }
+
+/* 休息页 */
+.rest-page { text-align: center; padding-top: 100px; }
+.rest-page h1 { font-size: 36px; color: #558b2f; margin-bottom: 20px; }
+.rest-timer { font-size: 48px; color: #ff8f00; margin-bottom: 30px; }
+.rest-tips { font-size: 18px; color: #666; line-height: 2; }
+
+/* 用户管理弹窗 */
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: #fff; padding: 30px; border-radius: 16px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+.modal-content h3 { margin-bottom: 20px; color: #558b2f; }
+.user-list { margin-bottom: 20px; }
+.user-list-item { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #f5f5f5; cursor: pointer; }
+.user-list-item.active { background: #e8f5e9; border: 2px solid #81c784; }
+.avatar-select { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.avatar-option { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent; font-size: 24px; }
+.avatar-option.selected { border-color: #42a5f5; }
+.input { width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; margin-bottom: 10px; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* 排行榜 */
+.rank-list { margin-top: 10px; }
+.rank-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; margin-bottom: 6px; background: #fafafa; }
+.rank-num { width: 30px; text-align: center; font-weight: bold; font-size: 20px; }
+.rank-item.top1 .rank-num { color: #ff8f00; }
+.rank-item.top2 .rank-num { color: #78909c; }
+.rank-item.top3 .rank-num { color: #bf360c; }
+
+/* 手机 ≤768px */
+@media (max-width: 767px) {
+  .subject-grid { grid-template-columns: 1fr; }
+  .options { grid-template-columns: 1fr; }
+  .grade-grid, .diff-grid { grid-template-columns: repeat(2, 1fr); }
+  .level-grid { grid-template-columns: repeat(5, 1fr); }
+  .stats-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* 平板 769~1024px（竖屏 / 小横屏） */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .page { max-width: 900px; padding: 16px; }
+  .subject-card { padding: 36px 10px; }
+  .option { padding: 22px 18px; }
+  .level-grid { gap: 10px; }
+  .stats-grid { gap: 8px; }
+  .question-card { padding: 26px; }
+  .btn { padding: 10px 18px; }
+}
+
+/* 平板横屏 / 大屏 ≥1025px */
+@media (min-width: 1025px) {
+  .page { max-width: 1100px; }
+  .question-card { min-height: 420px; }
+}
+</style>
+</head>
+<body>
+
+<!-- 首页 -->
+<div id="homePage" class="page active">
+  <div class="top-bar">
+    <div class="user-info">
+      <div class="avatar" id="currentAvatar">🐱</div>
+      <span id="currentUserName">小玩家</span>
+      <button class="btn" onclick="showUserModal()">切换用户</button>
+    </div>
+    <div>
+      <div class="timer" id="gameTimer">游戏时间: 00:00</div>
+      <div class="timer" style="font-size:13px; color:#888;">连续学习 20 分钟后将强制休息 5 分钟</div>
+    </div>
+    <div>
+      <button class="btn btn-warning" onclick="resetTimer()">重开倒计时</button>
+      <button class="btn btn-danger" onclick="clearAllStats()">清零统计</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>选择科目开始闯关</h2>
+    <div class="subject-grid">
+      <div class="subject-card sub-chinese" onclick="selectSubject('chinese')">语文乐园</div>
+      <div class="subject-card sub-math" onclick="selectSubject('math')">数学城堡</div>
+      <div class="subject-card sub-english" onclick="selectSubject('english')">英语小镇</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>排行榜</h2>
+    <div class="rank-list" id="rankList"></div>
+  </div>
+</div>
+
+<!-- 年级难度选择 -->
+<div id="selectPage" class="page">
+  <div class="top-bar">
+    <button class="btn" onclick="goHome()">返回首页</button>
+    <span id="selectSubjectName">语文</span>
+  </div>
+
+  <div class="card">
+    <h2>选择年级</h2>
+    <div class="grade-grid" id="gradeGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>选择难度</h2>
+    <div class="diff-grid">
+      <div class="diff-item" data-diff="easy">容易</div>
+      <div class="diff-item selected" data-diff="normal">适当</div>
+      <div class="diff-item" data-diff="hard">难</div>
+    </div>
+  </div>
+
+  <div style="text-align: center;">
+    <button class="btn" style="padding: 14px 40px; font-size: 20px;" onclick="startGame()">开始闯关</button>
+  </div>
+</div>
+
+<!-- 关卡地图 -->
+<div id="mapPage" class="page">
+  <div class="top-bar">
+    <button class="btn" onclick="backToSelect()">返回</button>
+    <span id="mapTitle">二年级 语文 适当难度</span>
+  </div>
+  <div class="card">
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+</div>
+
+<!-- 答题页 -->
+<div id="gamePage" class="page">
+  <div class="top-bar">
+    <button class="btn" onclick="backToMap()">返回地图</button>
+    <span>第 <span id="currentLevel">1</span> / 100 关</span>
+  </div>
+  <div class="question-card" id="questionCard">
+    <!-- 题目内容动态生成 -->
+  </div>
+</div>
+
+<!-- 统计页 -->
+<div id="resultPage" class="page">
+  <div class="top-bar">
+    <button class="btn" onclick="backToMap()">返回地图</button>
+    <span>答题统计</span>
+  </div>
+  <div class="card">
+    <div class="stats-header" id="statsHeader">
+      <div class="stats-icon">🎉</div>
+      <h2>正确率: 0%</h2>
+      <p id="statsComment"></p>
+    </div>
+    <div id="replayBtnWrap" style="text-align:center; margin-top:16px;"></div>
+    <h3 style="margin-bottom: 12px;">答题详情（点击可看解析）</h3>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div id="statsDetail" class="stats-detail"></div>
+  </div>
+</div>
+
+<!-- 休息页 -->
+<div id="restPage" class="page">
+  <div class="rest-page">
+    <h1>已连续学习 20 分钟，强制休息 5 分钟</h1>
+    <p style="font-size:18px; color:#666; margin-bottom:20px;">为了保护眼睛，休息时间结束后才能继续闯关哦~</p>
+    <div class="rest-timer" id="restTimer">05:00</div>
+    <div class="rest-tips">
+      <p>🌿 向远处眺望，放松眼睛</p>
+      <p>💧 喝口水，活动一下肩膀</p>
+      <p>👀 眨眨眼睛，做做眼保健操</p>
+    </div>
+  </div>
+</div>
+
+<!-- 用户管理弹窗 -->
+<div id="userModal" class="modal">
+  <div class="modal-content">
+    <h3>用户管理</h3>
+    <div class="user-list" id="userList"></div>
+    <h4>添加新用户</h4>
+    <input type="text" class="input" id="newUserName" placeholder="输入昵称">
+    <p style="margin: 8px 0; font-size: 16px;">选择头像：</p>
+    <div class="avatar-select" id="avatarSelect"></div>
+    <div style="text-align: right;">
+      <button class="btn" onclick="addUser()">添加用户</button>
+      <button class="btn btn-warning" onclick="closeUserModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 音效系统 ====================
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+function playDropSound() {
+  initAudio();
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.15);
+  gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+  osc.start(audioCtx.currentTime);
+  osc.stop(audioCtx.currentTime + 0.15);
+}
+
+// ==================== 全局数据 ====================
+const SUBJECTS = { chinese: '语文', math: '数学', english: '英语' };
+const DIFFS = { easy: '容易', normal: '适当', hard: '难' };
+const GRADES = [1,2,3,4,5,6];
+const AVATARS = [
+  { icon: '🐱', color: '#ffcc80' },
+  { icon: '🐱', color: '#b0bec5' },
+  { icon: '🐱', color: '#f8bbd0' },
+  { icon: '🐶', color: '#ffcc80' },
+  { icon: '🐶', color: '#b0bec5' },
+  { icon: '🐶', color: '#ce93d8' },
+];
+
+let currentSubject = '';
+let currentGrade = 2;
+let currentDiff = 'normal';
+let currentLevel = 1;
+let questionBank = [];
+let userAnswers = [];
+
+// 游戏计时与休息
+let gameSeconds = 0;
+let restSeconds = 0;
+let gameTimer = null;
+let isResting = false;
+
+// 用户系统
+let users = [];
+let currentUserId = null;
+
+// ==================== 初始化 ====================
+function init() {
+  loadUsers();
+  loadTimer();
+  startGameTimer();
+  renderRank();
+  renderAvatarSelect();
+  renderGradeGrid();
+  
+  // 难度选择
+  document.querySelectorAll('.diff-item').forEach(item => {
+    item.addEventListener('click', () => {
+      playDropSound();
+      document.querySelectorAll('.diff-item').forEach(i => i.classList.remove('selected'));
+      item.classList.add('selected');
+      currentDiff = item.dataset.diff;
+    });
+  });
+}
+
+// ==================== 用户系统 ====================
+function loadUsers() {
+  const saved = localStorage.getItem('edu_game_users');
+  if (saved) {
+    users = JSON.parse(saved);
+  } else {
+    users = [{ id: Date.now(), name: '小玩家', avatar: 0, progress: {}, stats: {} }];
+    saveUsers();
+  }
+  currentUserId = localStorage.getItem('edu_game_current_user') || users[0].id;
+  updateCurrentUserDisplay();
+}
+
+function saveUsers() {
+  localStorage.setItem('edu_game_users', JSON.stringify(users));
+}
+
+function getCurrentUser() {
+  return users.find(u => u.id == currentUserId);
+}
+
+function updateCurrentUserDisplay() {
+  const user = getCurrentUser();
+  document.getElementById('currentUserName').textContent = user.name;
+  document.getElementById('currentAvatar').textContent = AVATARS[user.avatar].icon;
+  document.getElementById('currentAvatar').style.background = AVATARS[user.avatar].color;
+}
+
+function renderAvatarSelect() {
+  const container = document.getElementById('avatarSelect');
+  container.innerHTML = '';
+  AVATARS.forEach((av, idx) => {
+    const div = document.createElement('div');
+    div.className = 'avatar-option' + (idx === 0 ? ' selected' : '');
+    div.textContent = av.icon;
+    div.style.background = av.color;
+    div.dataset.idx = idx;
+    div.addEventListener('click', () => {
+      playDropSound();
+      container.querySelectorAll('.avatar-option').forEach(d => d.classList.remove('selected'));
+      div.classList.add('selected');
+    });
+    container.appendChild(div);
+  });
+}
+
+function showUserModal() {
+  playDropSound();
+  renderUserList();
+  document.getElementById('userModal').classList.add('active');
+}
+
+function closeUserModal() {
+  document.getElementById('userModal').classList.remove('active');
+}
+
+function renderUserList() {
+  const container = document.getElementById('userList');
+  container.innerHTML = '';
+  users.forEach(user => {
+    const div = document.createElement('div');
+    div.className = 'user-list-item' + (user.id == currentUserId ? ' active' : '');
+    div.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="avatar" style="width:36px; height:36px; font-size:20px; background:${AVATARS[user.avatar].color}">${AVATARS[user.avatar].icon}</div>
+        <span>${user.name}</span>
+      </div>
+      <button class="btn btn-danger" style="padding:4px 10px; font-size:14px;" onclick="deleteUser(${user.id})">删除</button>
+    `;
+    div.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      playDropSound();
+      currentUserId = user.id;
+      localStorage.setItem('edu_game_current_user', currentUserId);
+      updateCurrentUserDisplay();
+      renderUserList();
+      renderRank();
+    });
+    container.appendChild(div);
+  });
+}
+
+function addUser() {
+  const name = document.getElementById('newUserName').value.trim();
+  if (!name) { alert('请输入昵称'); return; }
+  const selectedAv = document.querySelector('#avatarSelect .avatar-option.selected');
+  const avatarIdx = parseInt(selectedAv.dataset.idx);
+  const newUser = {
+    id: Date.now(),
+    name,
+    avatar: avatarIdx,
+    progress: {},
+    stats: {}
+  };
+  users.push(newUser);
+  saveUsers();
+  renderUserList();
+  renderRank();
+  document.getElementById('newUserName').value = '';
+  playDropSound();
+}
+
+function deleteUser(id) {
+  if (users.length <= 1) { alert('至少保留一个用户'); return; }
+  if (!confirm('确定删除该用户吗？进度将无法恢复')) return;
+  users = users.filter(u => u.id != id);
+  if (currentUserId == id) {
+    currentUserId = users[0].id;
+    localStorage.setItem('edu_game_current_user', currentUserId);
+    updateCurrentUserDisplay();
+  }
+  saveUsers();
+  renderUserList();
+  renderRank();
+}
+
+function renderRank() {
+  const container = document.getElementById('rankList');
+  const sorted = [...users].sort((a, b) => {
+    const aTotal = Object.values(a.stats || {}).reduce((sum, s) => sum + (s.correct || 0), 0);
+    const bTotal = Object.values(b.stats || {}).reduce((sum, s) => sum + (s.correct || 0), 0);
+    return bTotal - aTotal;
+  });
+  
+  container.innerHTML = '';
+  sorted.forEach((user, idx) => {
+    const total = Object.values(user.stats || {}).reduce((sum, s) => sum + (s.correct || 0), 0);
+    const div = document.createElement('div');
+    div.className = 'rank-item' + (idx < 3 ? ` top${idx+1}` : '');
+    div.innerHTML = `
+      <div class="rank-num">${idx < 3 ? ['🥇','🥈','🥉'][idx] : idx+1}</div>
+      <div class="avatar" style="width:36px; height:36px; font-size:20px; background:${AVATARS[user.avatar].color}">${AVATARS[user.avatar].icon}</div>
+      <span style="flex:1;">${user.name}</span>
+      <span style="color:#666;">累计答对 ${total} 题</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ==================== 计时与休息系统 ====================
+function loadTimer() {
+  const saved = localStorage.getItem('edu_game_timer');
+  if (saved) {
+    const data = JSON.parse(saved);
+    gameSeconds = data.gameSeconds || 0;
+    restSeconds = data.restSeconds || 0;
+    isResting = data.isResting || false;
+  }
+}
+
+function saveTimer() {
+  localStorage.setItem('edu_game_timer', JSON.stringify({
+    gameSeconds, restSeconds, isResting
+  }));
+}
+
+function startGameTimer() {
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = setInterval(() => {
+    if (isResting) {
+      restSeconds--;
+      if (restSeconds <= 0) {
+        isResting = false;
+        gameSeconds = 0;
+        showPage('homePage');
+      }
+      updateRestDisplay();
+    } else {
+      gameSeconds++;
+      if (gameSeconds >= 20 * 60) {
+        isResting = true;
+        restSeconds = 5 * 60;
+        alert('已连续学习 20 分钟，现在强制休息 5 分钟，保护眼睛哦~');
+        showPage('restPage');
+      }
+      updateGameTimerDisplay();
+    }
+    saveTimer();
+  }, 1000);
+}
+
+function updateGameTimerDisplay() {
+  const m = Math.floor(gameSeconds / 60).toString().padStart(2, '0');
+  const s = (gameSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('gameTimer').textContent = `游戏时间: ${m}:${s}`;
+}
+
+function updateRestDisplay() {
+  const m = Math.floor(restSeconds / 60).toString().padStart(2, '0');
+  const s = (restSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('restTimer').textContent = `${m}:${s}`;
+}
+
+function resetTimer() {
+  if (!confirm('确定重新开始计时吗？')) return;
+  gameSeconds = 0;
+  isResting = false;
+  restSeconds = 0;
+  saveTimer();
+  updateGameTimerDisplay();
+  playDropSound();
+}
+
+// ==================== 页面切换 ====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  playDropSound();
+  showPage('homePage');
+  renderRank();
+}
+
+function selectSubject(sub) {
+  if (isResting) { alert('休息时间结束后再继续哦~'); return; }
+  playDropSound();
+  currentSubject = sub;
+  document.getElementById('selectSubjectName').textContent = SUBJECTS[sub];
+  showPage('selectPage');
+}
+
+function renderGradeGrid() {
+  const grid = document.getElementById('gradeGrid');
+  grid.innerHTML = '';
+  GRADES.forEach(g => {
+    const div = document.createElement('div');
+    div.className = 'grade-item' + (g === 2 ? ' selected' : '');
+    div.textContent = `${g}年级`;
+    div.addEventListener('click', () => {
+      playDropSound();
+      document.querySelectorAll('.grade-item').forEach(i => i.classList.remove('selected'));
+      div.classList.add('selected');
+      currentGrade = g;
+    });
+    grid.appendChild(div);
+  });
+}
+
+function backToSelect() {
+  playDropSound();
+  showPage('selectPage');
+}
+
+// 按权重独立随机抽取交互大类：点击 75% / 连线 10% / 拖拽 15%
+function pickQuestionCategory() {
+  const r = Math.random();
+  if (r < 0.75) return 'choice';
+  if (r < 0.85) return 'match';
+  return 'drag';
+}
+function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+// 连线题配对组数随机：最少 2 组、最多 4 组
+function randomMatchCount() { return 2 + Math.floor(Math.random() * 3); }
+
+// ==================== 生成题库 ====================
+function generateQuestionBank() {
+  questionBank = [];
+  const total = 100;
+  
+  for (let i = 0; i < total; i++) {
+    const typeRoll = Math.random();
+    let q;
+    
+    if (currentSubject === 'math') {
+      q = generateMathQuestion(currentGrade, currentDiff, i);
+    } else if (currentSubject === 'chinese') {
+      q = generateChineseQuestion(currentGrade, currentDiff, i);
+    } else {
+      q = generateEnglishQuestion(currentGrade, currentDiff, i);
+    }
+    
+    questionBank.push(q);
+  }
+  
+  // 固定题序，内容随机
+  // 已通过每次生成时随机种子保证内容不同
+}
+
+// ---------- 数学题库生成 ----------
+function generateMathQuestion(grade, diff, idx) {
+  const difficultyMul = diff === 'easy' ? 0.7 : diff === 'hard' ? 1.3 : 1;
+  // 按概率独立随机：点击75% / 连线10% / 拖拽15%
+  const pool = {
+    choice: grade <= 2 ? ['choice_calc'] : ['choice_calc', 'word_problem'],
+    match: ['match_calc'],
+    drag: ['drag_fill']
+  };
+  const type = pickRandom(pool[pickQuestionCategory()]);
+  
+  switch(type) {
+    case 'choice_calc': return genMathChoiceCalc(grade, difficultyMul);
+    case 'match_calc': return genMathMatchCalc(grade, difficultyMul);
+    case 'drag_fill': return genMathDragFill(grade, difficultyMul);
+    case 'word_problem': return genMathWordProblem(grade, difficultyMul);
+    default: return genMathChoiceCalc(grade, difficultyMul);
+  }
+}
+
+
+function genMathChoiceCalc(grade, diffMul) {
+  let a, b, c, expr, answer;
+  
+  if (grade === 1) {
+    a = Math.floor(Math.random() * 20 * diffMul) + 1;
+    b = Math.floor(Math.random() * (20 - a)) + 1;
+    const op = Math.random() > 0.5 ? '+' : '-';
+    if (op === '+') { expr = `${a} + ${b} = ?`; answer = a + b; }
+    else { if (a < b) [a,b] = [b,a]; expr = `${a} - ${b} = ?`; answer = a - b; }
+  } 
+  else if (grade === 2) {
+    const useMul = Math.random() > 0.4;
+    if (useMul) {
+      a = Math.floor(Math.random() * 8) + 2;
+      b = Math.floor(Math.random() * 8) + 2;
+      expr = `${a} × ${b} = ?`;
+      answer = a * b;
+    } else {
+      a = Math.floor(Math.random() * 50) + 20;
+      b = Math.floor(Math.random() * 40) + 10;
+      const op = Math.random() > 0.5 ? '+' : '-';
+      if (op === '+') { expr = `${a} + ${b} = ?`; answer = a + b; }
+      else { if (a < b) [a,b] = [b,a]; expr = `${a} - ${b} = ?`; answer = a - b; }
+    }
+  }
+  else if (grade === 3) {
+    const mode = Math.floor(Math.random() * 3);
+    if (mode === 0) {
+      a = Math.floor(Math.random() * 200) + 100;
+      b = Math.floor(Math.random() * 150) + 50;
+      expr = `${a} + ${b} = ?`; answer = a + b;
+    } else if (mode === 1) {
+      a = Math.floor(Math.random() * 9) + 2;
+      b = Math.floor(Math.random() * 90) + 10;
+      expr = `${a} × ${b} = ?`; answer = a * b;
+    } else {
+      a = Math.floor(Math.random() * 80) + 20;
+      b = Math.floor(Math.random() * 8) + 2;
+      answer = Math.floor(a / b);
+      expr = `${a} ÷ ${b} = ? (商)`;
+    }
+  }
+  else if (grade === 4) {
+    const mode = Math.floor(Math.random() * 3);
+    if (mode === 0) {
+      a = Math.floor(Math.random() * 100) + 50;
+      b = Math.floor(Math.random() * 30) + 10;
+      c = Math.floor(Math.random() * 20) + 5;
+      expr = `${a} + ${b} × ${c} = ?`;
+      answer = a + b * c;
+    } else if (mode === 1) {
+      a = Math.floor(Math.random() * 900) + 100;
+      b = Math.floor(Math.random() * 30) + 10;
+      expr = `${a} × ${b} = ?`;
+      answer = a * b;
+    } else {
+      a = Math.floor(Math.random() * 10) + 1;
+      b = Math.floor(Math.random() * 10) + 1;
+      expr = `${a}.${b} + ${b}.${a} = ?`;
+      answer = a + b + 0.1*(b + a);
+      answer = Math.round(answer * 10) / 10;
+    }
+  }
+  else if (grade === 5) {
+    const mode = Math.floor(Math.random() * 3);
+    if (mode === 0) {
+      a = Math.floor(Math.random() * 20) + 5;
+      b = Math.floor(Math.random() * 10) + 1;
+      c = Math.floor(Math.random() * 100) + 50;
+      expr = `${a}.${b} × ${c} = ?`;
+      answer = (a + b/10) * c;
+      answer = Math.round(answer * 10) / 10;
+    } else if (mode === 1) {
+      a = Math.floor(Math.random() * 20) + 10;
+      b = Math.floor(Math.random() * 5) + 1;
+      expr = `${a}x + ${b} = ${a*5 + b}，求 x = ?`;
+      answer = 5;
+    } else {
+      a = Math.floor(Math.random() * 10) + 3;
+      b = Math.floor(Math.random() * 8) + 2;
+      expr = `长方形长${a}cm，宽${b}cm，面积是？cm²`;
+      answer = a * b;
+    }
+  }
+  else { // 6年级
+    const mode = Math.floor(Math.random() * 3);
+    if (mode === 0) {
+      a = Math.floor(Math.random() * 8) + 2;
+      b = Math.floor(Math.random() * 8) + 2;
+      expr = `\\frac{${a}}{${b}} × ${b*2} = ?`;
+      answer = a * 2;
+    } else if (mode === 1) {
+      a = Math.floor(Math.random() * 5) + 2;
+      b = Math.floor(Math.random() * 5) + 3;
+      expr = `化简比 ${a*4} : ${b*4} = ?`;
+      answer = `${a}:${b}`;
+    } else {
+      a = Math.floor(Math.random() * 6) + 3;
+      expr = `圆的半径是${a}cm，周长约是？cm (π取3.14)`;
+      answer = Math.round(2 * 3.14 * a * 100) / 100;
+    }
+  }
+  
+  // 生成选项
+  const options = [answer];
+  while (options.length < 4) {
+    const offset = Math.floor(Math.random() * 10) - 5;
+    const opt = answer + offset;
+    if (opt > 0 && !options.includes(opt)) options.push(opt);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: expr,
+    options: options.map(String),
+    answer: String(answer),
+    analysis: `正确答案是 ${answer}。按照对应年级运算法则计算即可得出结果。`
+  };
+}
+
+function genMathMatchCalc(grade, diffMul) {
+  const pairs = [];
+  const count = randomMatchCount();
+  
+  for (let i = 0; i < count; i++) {
+    let a, b, ans, expr;
+    if (grade <= 2) {
+      a = Math.floor(Math.random() * 8) + 2;
+      b = Math.floor(Math.random() * 8) + 2;
+      expr = `${a} × ${b}`;
+      ans = a * b;
+    } else if (grade <= 4) {
+      a = Math.floor(Math.random() * 50) + 10;
+      b = Math.floor(Math.random() * 30) + 5;
+      expr = `${a} + ${b}`;
+      ans = a + b;
+    } else {
+      a = Math.floor(Math.random() * 10) + 2;
+      b = Math.floor(Math.random() * 10) + 2;
+      expr = `${a} × ${b}`;
+      ans = a * b;
+    }
+    pairs.push({ left: expr, right: String(ans), id: i });
+  }
+  
+  const rightItems = pairs.map(p => ({ id: p.id, text: p.right })).sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'match',
+    question: '将算式与正确的得数连起来',
+    leftItems: pairs.map(p => ({ id: p.id, text: p.left })),
+    rightItems,
+    answer: pairs.reduce((obj, p) => { obj[p.id] = p.id; return obj; }, {}),
+    analysis: '计算每个算式的结果，与对应得数相连即可。'
+  };
+}
+
+function genMathDragFill(grade, diffMul) {
+  let a, b, answer, blankPos;
+  
+  if (grade <= 2) {
+    a = Math.floor(Math.random() * 8) + 2;
+    b = Math.floor(Math.random() * 8) + 2;
+    answer = a * b;
+    blankPos = 2;
+  } else if (grade <= 4) {
+    a = Math.floor(Math.random() * 100) + 50;
+    b = Math.floor(Math.random() * 30) + 10;
+    answer = a + b;
+    blankPos = 2;
+  } else {
+    a = Math.floor(Math.random() * 10) + 3;
+    answer = a * a;
+    blankPos = 1;
+  }
+  
+  const options = [answer];
+  while (options.length < 4) {
+    const opt = answer + Math.floor(Math.random() * 20) - 10;
+    if (opt > 0 && !options.includes(opt)) options.push(opt);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  let questionText;
+  if (blankPos === 2) {
+    questionText = `${a} × ${b} = ___`;
+  } else {
+    questionText = `边长为 ${a} 的正方形，面积是 ___ 平方厘米`;
+  }
+  
+  return {
+    type: 'drag',
+    question: questionText,
+    options: options.map(String),
+    answer: String(answer),
+    analysis: `正确答案是 ${answer}，根据对应公式计算可得。`
+  };
+}
+
+function genMathWordProblem(grade, diffMul) {
+  let text, answer, options;
+  
+  if (grade === 3) {
+    const num = Math.floor(Math.random() * 20) + 10;
+    const per = Math.floor(Math.random() * 8) + 2;
+    text = `商店运来${num}箱苹果，每箱有${per}个，一共有多少个苹果？`;
+    answer = num * per;
+  } else if (grade === 4) {
+    const a = Math.floor(Math.random() * 50) + 30;
+    const b = Math.floor(Math.random() * 20) + 10;
+    const days = Math.floor(Math.random() * 5) + 3;
+    text = `一本书有${a}页，小明每天看${b}页，看了${days}天后，还剩多少页？`;
+    answer = a - b * days;
+  } else if (grade === 5) {
+    const price = (Math.floor(Math.random() * 20) + 10) + 0.5;
+    const num = Math.floor(Math.random() * 10) + 3;
+    text = `铅笔每支${price}元，买${num}支需要多少元？`;
+    answer = price * num;
+  } else { // 6
+    const total = Math.floor(Math.random() * 100) + 50;
+    const ratio1 = 2, ratio2 = 3;
+    text = `甲乙两数的和是${total}，甲乙的比是${ratio1}:${ratio2}，甲数是多少？`;
+    answer = total / (ratio1 + ratio2) * ratio1;
+  }
+  
+  const opts = [answer];
+  while (opts.length < 4) {
+    const opt = answer + Math.floor(Math.random() * 30) - 15;
+    if (opt > 0 && !opts.includes(opt)) opts.push(opt);
+  }
+  opts.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: text,
+    options: opts.map(String),
+    answer: String(answer),
+    analysis: `正确答案是 ${answer}。根据题意列出算式计算即可。`
+  };
+}
+
+// ---------- 语文题库 ----------
+const CHINESE_WORDS = [
+  ['chūn tiān', '春天'], ['xià tiān', '夏天'], ['qiū tiān', '秋天'], ['dōng tiān', '冬天'],
+  ['tài yáng', '太阳'], ['yuè liàng', '月亮'], ['xīng xing', '星星'], ['bái yún', '白云'],
+  ['shān shuǐ', '山水'], ['huā cǎo', '花草'], ['niǎo yǔ', '鸟语'], ['xiāng wèi', '香味'],
+  ['xué xiào', '学校'], ['lǎo shī', '老师'], ['tóng xué', '同学'], ['shū běn', '书本'],
+  ['qián bì', '铅笔'], ['xiàng pí', '橡皮'], ['chǐ zi', '尺子'], ['shū bāo', '书包'],
+  ['kāi xīn', '开心'], ['kuài lè', '快乐'], ['shāng xīn', '伤心'], ['nǔ lì', '努力'],
+];
+
+const CHINESE_POEMS = [
+  { title: '春晓', author: '孟浩然', line: '春眠不觉晓，处处闻啼鸟。', next: '夜来风雨声，花落知多少。' },
+  { title: '静夜思', author: '李白', line: '床前明月光，疑是地上霜。', next: '举头望明月，低头思故乡。' },
+  { title: '登鹳雀楼', author: '王之涣', line: '白日依山尽，黄河入海流。', next: '欲穷千里目，更上一层楼。' },
+  { title: '悯农', author: '李绅', line: '锄禾日当午，汗滴禾下土。', next: '谁知盘中餐，粒粒皆辛苦。' },
+  { title: '咏鹅', author: '骆宾王', line: '鹅鹅鹅，曲项向天歌。', next: '白毛浮绿水，红掌拨清波。' },
+  { title: '江雪', author: '柳宗元', line: '千山鸟飞绝，万径人踪灭。', next: '孤舟蓑笠翁，独钓寒江雪。' },
+  { title: '小池', author: '杨万里', line: '泉眼无声惜细流，树阴照水爱晴柔。', next: '小荷才露尖尖角，早有蜻蜓立上头。' },
+  { title: '村居', author: '高鼎', line: '草长莺飞二月天，拂堤杨柳醉春烟。', next: '儿童散学归来早，忙趁东风放纸鸢。' },
+  { title: '咏柳', author: '贺知章', line: '碧玉妆成一树高，万条垂下绿丝绦。', next: '不知细叶谁裁出，二月春风似剪刀。' },
+  { title: '望庐山瀑布', author: '李白', line: '日照香炉生紫烟，遥看瀑布挂前川。', next: '飞流直下三千尺，疑是银河落九天。' },
+];
+
+function generateChineseQuestion(grade, diff, idx) {
+  // 按概率独立随机：点击75% / 连线10% / 拖拽15%
+  const pool = {
+    choice: grade <= 4 ? ['pinyin_choice', 'poem_choice'] : ['poem_choice'],
+    match: ['pinyin_match'],
+    drag: ['word_drag']
+  };
+  const type = pickRandom(pool[pickQuestionCategory()]);
+  
+  switch(type) {
+    case 'pinyin_choice': return genPinyinChoice();
+    case 'pinyin_match': return genPinyinMatch();
+    case 'poem_choice': return genPoemChoice();
+    case 'word_drag': return genWordDrag();
+    default: return genPinyinChoice();
+  }
+}
+
+
+function genPinyinChoice() {
+  const correct = CHINESE_WORDS[Math.floor(Math.random() * CHINESE_WORDS.length)];
+  const options = [correct[1]];
+  while (options.length < 4) {
+    const w = CHINESE_WORDS[Math.floor(Math.random() * CHINESE_WORDS.length)][1];
+    if (!options.includes(w)) options.push(w);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: `看拼音选词语：${correct[0]}`,
+    options,
+    answer: correct[1],
+    analysis: `正确写法：${correct[1]}，读音：${correct[0]}`
+  };
+}
+
+function genPinyinMatch() {
+  const count = randomMatchCount();
+  const selected = [];
+  while (selected.length < count) {
+    const w = CHINESE_WORDS[Math.floor(Math.random() * CHINESE_WORDS.length)];
+    if (!selected.find(s => s[0] === w[0])) selected.push(w);
+  }
+  
+  const left = selected.map((w, i) => ({ id: i, text: w[0] }));
+  const right = selected.map((w, i) => ({ id: i, text: w[1] })).sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'match',
+    question: '将拼音与对应的词语连起来',
+    leftItems: left,
+    rightItems: right,
+    answer: selected.reduce((obj, _, i) => { obj[i] = i; return obj; }, {}),
+    analysis: '根据拼音回忆对应的汉字，逐一配对即可。'
+  };
+}
+
+function genPoemChoice() {
+  const poem = CHINESE_POEMS[Math.floor(Math.random() * CHINESE_POEMS.length)];
+  const options = [poem.next];
+  while (options.length < 4) {
+    const p = CHINESE_POEMS[Math.floor(Math.random() * CHINESE_POEMS.length)].next;
+    if (!options.includes(p)) options.push(p);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: `《${poem.title}》中，"${poem.line}"的下一句是？`,
+    options,
+    answer: poem.next,
+    analysis: `出自${poem.author}的《${poem.title}》，下一句是：${poem.next}`
+  };
+}
+
+function genWordDrag() {
+  const poem = CHINESE_POEMS[Math.floor(Math.random() * CHINESE_POEMS.length)];
+  const words = poem.line.split('，');
+  const blankIdx = Math.floor(Math.random() * words.length);
+  const answer = words[blankIdx];
+  const question = words.map((w, i) => i === blankIdx ? '___' : w).join('，');
+  
+  const options = [answer];
+  while (options.length < 4) {
+    const p = CHINESE_POEMS[Math.floor(Math.random() * CHINESE_POEMS.length)];
+    const w = p.line.split('，')[0];
+    if (!options.includes(w)) options.push(w);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'drag',
+    question: `补全诗句：${question}`,
+    options,
+    answer,
+    analysis: `出自《${poem.title}》，完整句子：${poem.line}`
+  };
+}
+
+// ---------- 英语题库 ----------
+const ENGLISH_WORDS = [
+  { en: 'apple', cn: '苹果' }, { en: 'banana', cn: '香蕉' },
+  { en: 'cat', cn: '猫' }, { en: 'dog', cn: '狗' },
+  { en: 'book', cn: '书' }, { en: 'pen', cn: '钢笔' },
+  { en: 'red', cn: '红色' }, { en: 'blue', cn: '蓝色' },
+  { en: 'one', cn: '一' }, { en: 'two', cn: '二' },
+  { en: 'school', cn: '学校' }, { en: 'teacher', cn: '老师' },
+  { en: 'morning', cn: '早上' }, { en: 'afternoon', cn: '下午' },
+];
+
+const ENGLISH_PLURALS = [
+  { sing: 'apple', plu: 'apples' }, { sing: 'box', plu: 'boxes' },
+  { sing: 'child', plu: 'children' }, { sing: 'sheep', plu: 'sheep' },
+  { sing: 'knife', plu: 'knives' }, { sing: 'bus', plu: 'buses' },
+];
+
+const ENGLISH_PASSAGES = [
+  { text: 'Tom is a boy. He is 8 years old. He likes apples.', q: 'Tom likes ____.', ans: 'apples', opts: ['apples', 'bananas', 'oranges', 'pears'] },
+  { text: 'Lily has a cat. The cat is white. It is very cute.', q: 'The cat is ____.', ans: 'white', opts: ['white', 'black', 'brown', 'yellow'] },
+  { text: 'We go to school from Monday to Friday. We study hard.', q: 'We go to school ____ days a week.', ans: 'five', opts: ['five', 'six', 'seven', 'four'] },
+  { text: 'My favorite color is blue. I have a blue bag.', q: 'I have a blue ____.', ans: 'bag', opts: ['bag', 'pen', 'book', 'ruler'] },
+];
+
+function generateEnglishQuestion(grade, diff, idx) {
+  // 按概率独立随机：点击75% / 连线10% / 拖拽15%
+  const pool = {
+    choice: grade <= 2 ? ['word_choice', 'reading'] : grade <= 4 ? ['word_choice', 'plural_choice', 'reading'] : ['plural_choice', 'reading'],
+    match: ['word_match'],
+    drag: ['sentence_drag']
+  };
+  const type = pickRandom(pool[pickQuestionCategory()]);
+  
+  switch(type) {
+    case 'word_choice': return genWordChoice();
+    case 'word_match': return genWordMatch();
+    case 'plural_choice': return genPluralChoice();
+    case 'sentence_drag': return genSentenceDrag();
+    case 'reading': return genReading();
+    default: return genWordChoice();
+  }
+}
+
+
+function genWordChoice() {
+  const correct = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)];
+  const options = [correct.cn];
+  while (options.length < 4) {
+    const w = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)].cn;
+    if (!options.includes(w)) options.push(w);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: `单词 "${correct.en}" 的中文意思是？`,
+    options,
+    answer: correct.cn,
+    analysis: `${correct.en} = ${correct.cn}`
+  };
+}
+
+function genWordMatch() {
+  const count = randomMatchCount();
+  const selected = [];
+  while (selected.length < count) {
+    const w = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)];
+    if (!selected.find(s => s.en === w.en)) selected.push(w);
+  }
+  
+  const left = selected.map((w, i) => ({ id: i, text: w.en }));
+  const right = selected.map((w, i) => ({ id: i, text: w.cn })).sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'match',
+    question: '将英文单词与对应的中文意思连起来',
+    leftItems: left,
+    rightItems: right,
+    answer: selected.reduce((obj, _, i) => { obj[i] = i; return obj; }, {}),
+    analysis: '回忆每个单词的中文含义，逐一配对即可。'
+  };
+}
+
+function genPluralChoice() {
+  const correct = ENGLISH_PLURALS[Math.floor(Math.random() * ENGLISH_PLURALS.length)];
+  const options = [correct.plu];
+  while (options.length < 4) {
+    const p = ENGLISH_PLURALS[Math.floor(Math.random() * ENGLISH_PLURALS.length)].plu;
+    if (!options.includes(p)) options.push(p);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'choice',
+    question: `"${correct.sing}" 的复数形式是？`,
+    options,
+    answer: correct.plu,
+    analysis: `${correct.sing} 的复数是 ${correct.plu}，注意记忆规则变化和不规则变化。`
+  };
+}
+
+function genSentenceDrag() {
+  const word = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)];
+  const sentence = `I have a ${word.en}.`;
+  const question = `I have a ___.`;
+  
+  const options = [word.en];
+  while (options.length < 4) {
+    const w = ENGLISH_WORDS[Math.floor(Math.random() * ENGLISH_WORDS.length)].en;
+    if (!options.includes(w)) options.push(w);
+  }
+  options.sort(() => Math.random() - 0.5);
+  
+  return {
+    type: 'drag',
+    question,
+    options,
+    answer: word.en,
+    analysis: `完整句子：${sentence}（我有一个${word.cn}）`
+  };
+}
+
+function genReading() {
+  const p = ENGLISH_PASSAGES[Math.floor(Math.random() * ENGLISH_PASSAGES.length)];
+  return {
+    type: 'choice',
+    question: `阅读短文：\n${p.text}\n\n问题：${p.q}`,
+    options: p.opts,
+    answer: p.ans,
+    analysis: `根据短文内容，正确答案是 ${p.ans}。`
+  };
+}
+
+// ==================== 游戏流程 ====================
+function startGame() {
+  playDropSound();
+  if (isResting) { alert('休息时间结束后再继续哦~'); return; }
+  
+  generateQuestionBank();
+  userAnswers = new Array(100).fill(null);
+  
+  // 加载已保存的答题记录
+  const user = getCurrentUser();
+  const key = `${currentSubject}_${currentGrade}_${currentDiff}`;
+  if (user.stats && user.stats[key]) {
+    userAnswers = user.stats[key].answers || new Array(100).fill(null);
+  }
+  
+  renderLevelMap();
+  showPage('mapPage');
+}
+
+function renderLevelMap() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  document.getElementById('mapTitle').textContent = 
+    `${currentGrade}年级 ${SUBJECTS[currentSubject]} ${DIFFS[currentDiff]}难度`;
+  
+  for (let i = 1; i <= 100; i++) {
+    const div = document.createElement('div');
+    div.className = 'level-item';
+    
+    const answered = userAnswers[i-1] !== null;
+    if (answered) {
+      div.classList.add('done');
+    } else if (i === 1 || userAnswers[i-2] !== null) {
+      div.classList.add('unlocked');
+    }
+    
+    if (!answered && (i === 1 || userAnswers[i-2] !== null)) {
+      div.classList.add('current');
+    }
+    
+    div.textContent = i;
+    div.addEventListener('click', () => {
+      if (i === 1 || userAnswers[i-2] !== null) {
+        playDropSound();
+        enterLevel(i);
+      }
+    });
+    grid.appendChild(div);
+  }
+}
+
+function enterLevel(level) {
+  currentLevel = level;
+  document.getElementById('currentLevel').textContent = level;
+  showPage('gamePage');
+  renderQuestion();
+}
+
+function backToMap() {
+  playDropSound();
+  renderLevelMap();
+  showPage('mapPage');
+}
+
+// ==================== 渲染题目 ====================
+function renderQuestion() {
+  const q = questionBank[currentLevel - 1];
+  const card = document.getElementById('questionCard');
+  
+  if (q.type === 'choice') {
+    renderChoiceQuestion(q, card);
+  } else if (q.type === 'match') {
+    renderMatchQuestion(q, card);
+  } else if (q.type === 'drag') {
+    renderDragQuestion(q, card);
+  }
+}
+
+// 选择题
+function renderChoiceQuestion(q, container) {
+  container.innerHTML = `
+    <div class="question-title">${q.question.replace(/\n/g, '<br>')}</div>
+    <div class="options" id="optionsContainer"></div>
+  `;
+  
+  const optContainer = document.getElementById('optionsContainer');
+  q.options.forEach((opt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.textContent = opt;
+    div.addEventListener('click', () => {
+      if (div.classList.contains('selected')) return;
+      playDropSound();
+      document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      div.classList.add('selected');
+      
+      // 记录答案
+      userAnswers[currentLevel - 1] = {
+        userAnswer: opt,
+        correct: opt === q.answer,
+        question: q.question,
+        answer: q.answer,
+        analysis: q.analysis
+      };
+      saveProgress();
+      
+      // 1秒后下一题
+      setTimeout(() => {
+        nextQuestion();
+      }, 1000);
+    });
+    optContainer.appendChild(div);
+  });
+}
+
+// 连线题（点击式）
+function renderMatchQuestion(q, container) {
+  container.innerHTML = `
+    <div class="question-title">${q.question}</div>
+    <div class="match-container" id="matchContainer">
+      <svg class="match-svg" id="matchSvg"></svg>
+      <div class="match-col" id="leftCol"></div>
+      <div class="match-col" id="rightCol"></div>
+    </div>
+  `;
+  
+  const leftCol = document.getElementById('leftCol');
+  const rightCol = document.getElementById('rightCol');
+  const svg = document.getElementById('matchSvg');
+  
+  let selectedLeft = null;
+  const userMatch = {}; // leftId -> rightId
+  const lines = {}; // leftId -> line element
+  
+  // 渲染左列
+  q.leftItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    div.textContent = item.text;
+    div.dataset.id = item.id;
+    div.dataset.side = 'left';
+    
+    div.addEventListener('click', () => {
+      playDropSound();
+      
+      // 如果已经连过，取消连线
+      if (userMatch[item.id] !== undefined) {
+        delete userMatch[item.id];
+        if (lines[item.id]) {
+          lines[item.id].remove();
+          delete lines[item.id];
+        }
+        div.classList.remove('matched');
+        const rightItem = rightCol.querySelector(`[data-id="${userMatch[item.id]}"]`);
+        if (rightItem) rightItem.classList.remove('matched');
+      }
+      
+      // 选中当前
+      document.querySelectorAll('.match-col .match-item').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      selectedLeft = item.id;
+    });
+    
+    leftCol.appendChild(div);
+  });
+  
+  // 渲染右列
+  q.rightItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    div.textContent = item.text;
+    div.dataset.id = item.id;
+    div.dataset.side = 'right';
+    
+    div.addEventListener('click', () => {
+      if (selectedLeft === null) return;
+      playDropSound();
+      
+      // 检查右项是否已被连接
+      const alreadyUsed = Object.values(userMatch).includes(item.id);
+      if (alreadyUsed) return;
+      
+      // 建立连接
+      userMatch[selectedLeft] = item.id;
+      
+      // 绘制连线
+      drawMatchLine(selectedLeft, item.id);
+      
+      // 更新样式
+      const leftItem = leftCol.querySelector(`[data-id="${selectedLeft}"]`);
+      leftItem.classList.remove('selected');
+      leftItem.classList.add('matched');
+      div.classList.add('matched');
+      
+      selectedLeft = null;
+      
+      // 检查是否全部完成
+      if (Object.keys(userMatch).length === q.leftItems.length) {
+        // 记录答案
+        userAnswers[currentLevel - 1] = {
+          userMatch: {...userMatch},
+          correct: checkMatchAnswer(userMatch, q.answer),
+          question: q.question,
+          answer: q.answer,
+          analysis: q.analysis
+        };
+        saveProgress();
+        
+        setTimeout(() => {
+          nextQuestion();
+        }, 1000);
+      }
+    });
+    
+    rightCol.appendChild(div);
+  });
+  
+  function drawMatchLine(leftId, rightId) {
+    const leftEl = leftCol.querySelector(`[data-id="${leftId}"]`);
+    const rightEl = rightCol.querySelector(`[data-id="${rightId}"]`);
+    const containerRect = document.getElementById('matchContainer').getBoundingClientRect();
+    
+    const leftRect = leftEl.getBoundingClientRect();
+    const rightRect = rightEl.getBoundingClientRect();
+    
+    const x1 = leftRect.right - containerRect.left;
+    const y1 = leftRect.top + leftRect.height/2 - containerRect.top;
+    const x2 = rightRect.left - containerRect.left;
+    const y2 = rightRect.top + rightRect.height/2 - containerRect.top;
+    
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('stroke', '#42a5f5');
+    line.setAttribute('stroke-width', '3');
+    line.setAttribute('stroke-linecap', 'round');
+    
+    svg.appendChild(line);
+    lines[leftId] = line;
+  }
+  
+  // 窗口大小变化时重绘连线
+  window.addEventListener('resize', () => {
+    Object.keys(lines).forEach(leftId => {
+      const rightId = userMatch[leftId];
+      lines[leftId].remove();
+      drawMatchLine(leftId, rightId);
+    });
+  });
+}
+
+function checkMatchAnswer(userMatch, correct) {
+  for (const leftId in correct) {
+    if (userMatch[leftId] != correct[leftId]) return false;
+  }
+  return true;
+}
+
+// 拖拽题（桌面支持鼠标拖拽；平板/手机支持点选填入）
+function renderDragQuestion(q, container) {
+  container.innerHTML = `
+    <div class="drag-question" id="dragQuestion">${q.question}</div>
+    <div class="drag-options" id="dragOptions"></div>
+  `;
+  
+  const questionEl = document.getElementById('dragQuestion');
+  const optionsEl = document.getElementById('dragOptions');
+  let filled = false;
+  
+  // 替换___为拖拽槽
+  questionEl.innerHTML = q.question.replace('___', 
+    '<span class="drag-blank" id="blankSlot"></span>'
+  );
+  
+  const blankSlot = document.getElementById('blankSlot');
+  
+  // 填入空格并记录答案（拖拽落点 / 点选共用）
+  function fillValue(val) {
+    if (filled) return;
+    filled = true;
+    playDropSound();
+    
+    blankSlot.textContent = val;
+    blankSlot.classList.add('filled');
+    
+    // 标记已使用
+    document.querySelectorAll('.drag-item').forEach(item => {
+      if (item.textContent === val) item.classList.add('used');
+    });
+    
+    // 记录答案
+    userAnswers[currentLevel - 1] = {
+      userAnswer: val,
+      correct: val === q.answer,
+      question: q.question,
+      answer: q.answer,
+      analysis: q.analysis
+    };
+    saveProgress();
+    
+    setTimeout(() => {
+      nextQuestion();
+    }, 1000);
+  }
+  
+  q.options.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'drag-item';
+    div.textContent = opt;
+    div.draggable = true;
+    
+    // 桌面端：鼠标拖拽
+    div.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text', opt);
+    });
+    
+    // 平板 / 手机：点选即可填入空格
+    div.addEventListener('click', () => fillValue(opt));
+    
+    optionsEl.appendChild(div);
+  });
+  
+  blankSlot.addEventListener('dragover', (e) => {
+    e.preventDefault();
+  });
+  
+  blankSlot.addEventListener('drop', (e) => {
+    e.preventDefault();
+    fillValue(e.dataTransfer.getData('text'));
+  });
+}
+
+// ==================== 下一题 / 结算 ====================
+function nextQuestion() {
+  if (currentLevel >= 100) {
+    showResult();
+  } else {
+    currentLevel++;
+    document.getElementById('currentLevel').textContent = currentLevel;
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  showPage('resultPage');
+  
+  const total = 100;
+  let correctCount = 0;
+  userAnswers.forEach(a => {
+    if (a && a.correct) correctCount++;
+  });
+  
+  const rate = correctCount / total;
+  const ratePercent = (rate * 100).toFixed(1);
+  
+  const header = document.getElementById('statsHeader');
+  let icon, comment, bgColor;
+  
+  if (rate === 1) {
+    icon = '👍';
+    comment = '满分！全部答对';
+    bgColor = '#ffebee';
+  } else if (rate >= 0.95) {
+    icon = '😀';
+    comment = '加油继续努力！';
+    bgColor = '#e8f5e9';
+  } else if (rate >= 0.9) {
+    icon = '📝';
+    comment = '你该多练习练习基础题目了，不要马虎仔细审题！！！';
+    bgColor = '#fff3e0';
+  } else {
+    icon = '💪';
+    comment = '再来一次！！！';
+    bgColor = '#ffe0b2';
+  }
+  
+  header.style.background = bgColor;
+  header.innerHTML = `
+    <div class="stats-icon">${icon}</div>
+    <h2>正确率: ${ratePercent}%</h2>
+    <p>${comment}</p>
+  `;
+
+  // 正确率偏低（<90%）时，在评语下方显示“再来一次”按钮
+  const replayWrap = document.getElementById('replayBtnWrap');
+  if (rate < 0.9) {
+    replayWrap.innerHTML = '<button class="btn btn-warning" style="padding:12px 32px; font-size:18px;" onclick="replayGame()">🔄 再来一次</button>';
+  } else {
+    replayWrap.innerHTML = '';
+  }
+  
+  // 渲染详情网格
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = '';
+  
+  for (let i = 0; i < 100; i++) {
+    const div = document.createElement('div');
+    div.className = 'stats-item';
+    div.textContent = i + 1;
+    
+    const ans = userAnswers[i];
+    if (!ans) {
+      div.style.background = '#e0e0e0';
+    } else if (ans.correct) {
+      div.classList.add('correct');
+    } else {
+      div.classList.add('wrong');
+    }
+    
+    div.addEventListener('click', () => {
+      playDropSound();
+      showDetail(i);
+    });
+    
+    grid.appendChild(div);
+  }
+}
+
+// 再来一次：清空当前分组答题记录与倒计时，重新随机出题，从第 1 关开始
+function replayGame() {
+  playDropSound();
+
+  // 清空当前分组的答题记录（含本地存储）
+  const user = getCurrentUser();
+  const key = `${currentSubject}_${currentGrade}_${currentDiff}`;
+  if (user.stats) delete user.stats[key];
+  userAnswers = new Array(100).fill(null);
+  saveUsers();
+  renderRank();
+
+  // 倒计时清零、复位休息状态
+  gameSeconds = 0;
+  restSeconds = 0;
+  isResting = false;
+  saveTimer();
+  updateGameTimerDisplay();
+
+  // 重新随机生成题库，题序从第 1 关开始
+  generateQuestionBank();
+  currentLevel = 1;
+  document.getElementById('currentLevel').textContent = 1;
+  enterLevel(1);
+}
+
+function showDetail(idx) {
+  const detail = document.getElementById('statsDetail');
+  const ans = userAnswers[idx];
+  
+  if (!ans) {
+    detail.innerHTML = `<p>第 ${idx+1} 题未作答</p>`;
+  } else {
+    detail.innerHTML = `
+      <p><strong>题目：</strong>${ans.question.replace(/\n/g, '<br>')}</p>
+      <p><strong>你的答案：</strong><span style="color:${ans.correct ? '#2e7d32' : '#c62828'}">${ans.userAnswer || JSON.stringify(ans.userMatch)}</span></p>
+      <p><strong>正确答案：</strong>${typeof ans.answer === 'object' ? JSON.stringify(ans.answer) : ans.answer}</p>
+      <p><strong>解析：</strong>${ans.analysis}</p>
+    `;
+  }
+  
+  detail.classList.add('show');
+}
+
+// ==================== 进度保存 ====================
+function saveProgress() {
+  const user = getCurrentUser();
+  const key = `${currentSubject}_${currentGrade}_${currentDiff}`;
+  
+  if (!user.stats) user.stats = {};
+  user.stats[key] = {
+    answers: userAnswers,
+    updated: Date.now()
+  };
+  
+  saveUsers();
+}
+
+function clearAllStats() {
+  if (!confirm('确定清零所有答题统计和进度吗？此操作不可恢复！')) return;
+  const user = getCurrentUser();
+  user.stats = {};
+  user.progress = {};
+  saveUsers();
+  renderRank();
+  playDropSound();
+  alert('统计已清零，重新开始吧！');
+}
+
+// ==================== 启动 ====================
+window.addEventListener('DOMContentLoaded', init);
+
+// 首次交互初始化音频
+document.addEventListener('click', initAudio, { once: true });
+</script>
+</body>
+</html>
